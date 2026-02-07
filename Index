@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Técnico - Análisis de Tonelaje</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+        }
+        .ai-glow {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+            border: 1px solid rgba(59, 130, 246, 0.5);
+        }
+        @media print {
+            .no-print { display: none; }
+            body { background-color: white; color: black; }
+            .glass-card { border: 1px solid #ccc; background: white; backdrop-filter: none; }
+            canvas { max-width: 100% !important; height: auto !important; }
+        }
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid #3b82f6;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- Header Section -->
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-blue-400">Panel de Control de Operaciones</h1>
+            <p class="text-slate-400">Análisis Técnico de Toneladas Métricas (TM) | Periodo 2019 - 2025</p>
+        </div>
+        <div class="flex gap-3 no-print">
+            <button onclick="generateAIReport()" id="aiBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2 rounded-lg font-semibold transition flex items-center gap-2 ai-glow">
+                <span id="aiBtnText">Generar Informe IA ✨</span>
+                <div id="aiLoader" class="loader hidden"></div>
+            </button>
+            <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded-lg font-semibold transition flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 2v3a1 1 0 001 1h3m-3 7a1 1 0 11-2 0 1 1 0 012 0zm-2-3a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
+                </svg>
+                Exportar Reporte PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- AI Insights Area (Hidden by default) -->
+    <div id="aiInsightsPanel" class="max-w-7xl mx-auto mb-8 hidden">
+        <div class="glass-card p-6 border-blue-500/50 border bg-blue-900/10">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-blue-300 flex items-center gap-2">
+                    Análisis Predictivo ✨
+                </h3>
+                <button onclick="closeAI()" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <div id="aiContent" class="text-slate-300 text-sm leading-relaxed prose prose-invert max-w-none">
+                <!-- AI Content injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="glass-card p-6">
+            <p class="text-slate-400 text-sm uppercase font-semibold">Total Acumulado</p>
+            <h2 class="text-3xl font-bold mt-2">24,750 <span class="text-sm font-normal text-blue-300">TM</span></h2>
+        </div>
+        <div class="glass-card p-6 border-l-4 border-blue-500">
+            <p class="text-slate-400 text-sm uppercase font-semibold">Empresa Líder</p>
+            <h2 class="text-xl font-bold mt-2">Arlei S.A.</h2>
+        </div>
+        <div class="glass-card p-6">
+            <p class="text-slate-400 text-sm uppercase font-semibold">Pico Histórico</p>
+            <h2 class="text-3xl font-bold mt-2 text-emerald-400">2023</h2>
+        </div>
+        <div class="glass-card p-6">
+            <p class="text-slate-400 text-sm uppercase font-semibold">Proyección 2025</p>
+            <h2 class="text-3xl font-bold mt-2 text-amber-400">1,870 <span class="text-sm font-normal">TM</span></h2>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <div class="lg:col-span-2 glass-card p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-bold">Tendencia Interanual por Empresa</h3>
+                <select id="companySelector" class="no-print bg-slate-800 border border-slate-700 text-sm rounded px-3 py-1 outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="all">Todas las empresas</option>
+                </select>
+            </div>
+            <div class="relative h-80 w-full">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+        <div class="glass-card p-6">
+            <h3 class="text-lg font-bold mb-6">Distribución Total (TM)</h3>
+            <div class="relative h-80 w-full">
+                <canvas id="pieChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table Section -->
+    <div class="max-w-7xl mx-auto glass-card overflow-hidden">
+        <div class="p-6 border-b border-slate-700 bg-slate-800/50 flex justify-between items-center">
+            <h3 class="text-lg font-bold">Detalle Técnico de Suministro</h3>
+            <span class="text-xs text-slate-500 uppercase tracking-widest">Base de Datos de Ingeniería</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-800 text-slate-300 text-xs uppercase font-bold">
+                        <th class="p-4 border-b border-slate-700">Empresa</th>
+                        <th class="p-4 border-b border-slate-700">2019</th>
+                        <th class="p-4 border-b border-slate-700">2020</th>
+                        <th class="p-4 border-b border-slate-700">2021</th>
+                        <th class="p-4 border-b border-slate-700">2022</th>
+                        <th class="p-4 border-b border-slate-700">2023</th>
+                        <th class="p-4 border-b border-slate-700">2024</th>
+                        <th class="p-4 border-b border-slate-700">2025</th>
+                        <th class="p-4 border-b border-slate-700 bg-slate-900 text-blue-400">Total</th>
+                    </tr>
+                </thead>
+                <tbody id="dataTableBody" class="text-sm">
+                    <!-- Data injected via JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "";
+        const rawData = [
+            { id: 1, name: "ABA COLOR SRL", d: [88, 104, 133, 79, 246, 0, 91, 740] },
+            { id: 2, name: "ALPER QUIMICA S R L", d: [22, 0, 0, 0, 0, 0, 0, 22] },
+            { id: 3, name: "ANAN S.A.", d: [54, 36, 27, 56, 108, 54, 0, 335] },
+            { id: 4, name: "BRENNTAG ARGENTINA SA", d: [22, 0, 0, 0, 0, 0, 0, 22] },
+            { id: 5, name: "CALARCA SA", d: [0, 0, 0, 0, 45, 0, 0, 45] },
+            { id: 6, name: "CDM GROUP S.A.", d: [0, 0, 0, 50, 140, 47, 0, 237] },
+            { id: 7, name: "CUESSET S.A.", d: [370, 299, 186, 20, 291, 397, 223, 1787] },
+            { id: 8, name: "CURTIEMBRE ARLEI S A (A)", d: [0, 0, 0, 0, 0, 0, 305, 305] },
+            { id: 9, name: "CURTIEMBRE ARLEI S A (B)", d: [523, 242, 682, 674, 558, 514, 0, 3191] },
+            { id: 10, name: "DI CAMILLO S.R.L.", d: [88, 157, 190, 212, 27, 0, 19, 693] },
+            { id: 11, name: "DONTO SOCIEDAD ANONIMA", d: [0, 108, 27, 28, 28, 28, 0, 219] },
+            { id: 12, name: "GIBAUT HERMANOS S.A.", d: [53, 45, 28, 37, 65, 56, 0, 285] },
+            { id: 13, name: "INMOBAL-NUTRER S.A.", d: [120, 66, 109, 105, 44, 0, 50, 494] },
+            { id: 14, name: "MANSFIELD MINERA S.A.", d: [0, 324, 324, 325, 648, 433, 0, 2054] },
+            { id: 15, name: "UNIQUIM SRL.", d: [197, 66, 122, 0, 110, 0, 0, 495] },
+            { id: 16, name: "ZAIRAK SRL", d: [110, 132, 182, 72, 22, 0, 25, 543] }
+        ];
+
+        const labels = ['2019', '2020', '2021', '2022', '2023', '2024', '2025'];
+        const colors = [
+            '#60a5fa', '#34d399', '#fbbf24', '#f87171', '#a78bfa', 
+            '#fb7185', '#22d3ee', '#818cf8', '#fb923c', '#4ade80'
+        ];
+
+        let currentChart;
+        let currentPie;
+
+        function initDashboard() {
+            renderTable();
+            populateSelector();
+            updateCharts('all');
+        }
+
+        function populateSelector() {
+            const selector = document.getElementById('companySelector');
+            rawData.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.id;
+                opt.textContent = item.name;
+                selector.appendChild(opt);
+            });
+            selector.addEventListener('change', (e) => updateCharts(e.target.value));
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('dataTableBody');
+            rawData.forEach((item, idx) => {
+                const row = document.createElement('tr');
+                row.className = idx % 2 === 0 ? 'bg-slate-800/30' : '';
+                row.innerHTML = `
+                    <td class="p-4 border-b border-slate-700 font-medium">${item.name}</td>
+                    ${item.d.slice(0, 7).map(val => `<td class="p-4 border-b border-slate-700 text-slate-400">${val.toLocaleString()}</td>`).join('')}
+                    <td class="p-4 border-b border-slate-700 bg-slate-900 font-bold text-blue-300">${item.d[7].toLocaleString()}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateCharts(filterId) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            const pieCtx = document.getElementById('pieChart').getContext('2d');
+
+            if (currentChart) currentChart.destroy();
+            if (currentPie) currentPie.destroy();
+
+            let dataset = [];
+            if (filterId === 'all') {
+                dataset = rawData.slice(0, 5).map((item, i) => ({
+                    label: item.name,
+                    data: item.d.slice(0, 7),
+                    borderColor: colors[i % colors.length],
+                    backgroundColor: colors[i % colors.length] + '20',
+                    fill: true,
+                    tension: 0.4
+                }));
+            } else {
+                const selected = rawData.find(i => i.id == filterId);
+                dataset = [{
+                    label: selected.name,
+                    data: selected.d.slice(0, 7),
+                    borderColor: '#3b82f6',
+                    backgroundColor: '#3b82f640',
+                    fill: true,
+                    tension: 0.4
+                }];
+            }
+
+            currentChart = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets: dataset },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8' } }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            grid: { color: '#1e293b' }, 
+                            ticks: { color: '#94a3b8' } 
+                        },
+                        x: { 
+                            grid: { color: '#1e293b' }, 
+                            ticks: { color: '#94a3b8' } 
+                        }
+                    }
+                }
+            });
+
+            const top5 = [...rawData].sort((a,b) => b.d[7] - a.d[7]).slice(0, 6);
+            currentPie = new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: top5.map(i => i.name),
+                    datasets: [{
+                        data: top5.map(i => i.d[7]),
+                        backgroundColor: colors,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#94a3b8', boxWidth: 12 } }
+                    }
+                }
+            });
+        }
+
+        // --- GEMINI API INTEGRATION ---
+
+        async function fetchWithRetry(url, options, retries = 5, delay = 1000) {
+            try {
+                const response = await fetch(url, options);
+                if (!response.ok) throw new Error('API Error');
+                return await response.json();
+            } catch (err) {
+                if (retries > 0) {
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    return fetchWithRetry(url, options, retries - 1, delay * 2);
+                }
+                throw err;
+            }
+        }
+
+        async function generateAIReport() {
+            const btn = document.getElementById('aiBtn');
+            const loader = document.getElementById('aiLoader');
+            const btnText = document.getElementById('aiBtnText');
+            const panel = document.getElementById('aiInsightsPanel');
+            const content = document.getElementById('aiContent');
+
+            btn.disabled = true;
+            loader.classList.remove('hidden');
+            btnText.innerText = "Analizando...";
+
+            const dataContext = rawData.map(r => `${r.name}: ${r.d.join(', ')}`).join('\n');
+            const prompt = `Actúa como un experto ingeniero de suministros. Analiza los siguientes datos de Toneladas Métricas (TM) por empresa (2019-2025):
+            ${dataContext}
+            
+            Proporciona un informe técnico conciso que incluya:
+            1. Un resumen ejecutivo del estado del suministro.
+            2. Identificación de 2 anomalías o tendencias críticas.
+            3. Una sugerencia estratégica de optimización basada en los números.
+            Usa formato Markdown con viñetas y negritas.`;
+
+            const systemPrompt = "Eres un Asistente Técnico de Ingeniería especializado en logística y optimización de costos. Responde de forma profesional, técnica y directa.";
+
+            try {
+                const result = await fetchWithRetry(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            systemInstruction: { parts: [{ text: systemPrompt }] }
+                        })
+                    }
+                );
+
+                const aiText = result.candidates?.[0]?.content?.parts?.[0]?.text || "No se pudo generar el análisis.";
+                
+                // Simple Markdown-ish to HTML conversion for the example
+                content.innerHTML = aiText
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\n/g, '<br>')
+                    .replace(/^- (.*)/gm, '• $1');
+
+                panel.classList.remove('hidden');
+                panel.scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                content.innerHTML = `<div class="text-red-400">Error al conectar con el motor de IA. Por favor, intente más tarde.</div>`;
+                panel.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                loader.classList.add('hidden');
+                btnText.innerText = "Generar Informe IA ✨";
+            }
+        }
+
+        function closeAI() {
+            document.getElementById('aiInsightsPanel').classList.add('hidden');
+        }
+
+        window.onload = initDashboard;
+    </script>
+</body>
+</html>
